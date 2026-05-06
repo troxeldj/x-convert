@@ -1,0 +1,14 @@
+*.dSYM/
+*.o
+*.a
+
+# Local binaries / symlinks at repo root (build artifacts)
+/x_parser
+/test
+
+bin/
+.vscode/
+.idea/
+
+# Stray CLI output at root
+/test.yaml

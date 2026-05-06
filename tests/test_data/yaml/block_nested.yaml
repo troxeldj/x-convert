@@ -1,0 +1,6 @@
+outer:
+  inner:
+    - true
+    - false
+  count: 3
+leaf: null
