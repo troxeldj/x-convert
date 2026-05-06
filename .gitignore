@@ -3,7 +3,7 @@
 *.a
 
 # Local binaries / symlinks at repo root (build artifacts)
-/x_parser
+/x-convert
 /test
 
 bin/

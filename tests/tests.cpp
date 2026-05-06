@@ -10,6 +10,7 @@
 #include "ini_parser/ini_parser_tests.hpp"
 #include "load_tests.hpp"
 #include "conversion_tests.hpp"
+#include "cli_tests.hpp"
 
 #include <fstream>
 #include <iostream>
@@ -105,5 +106,6 @@ int runTests() {
        + runTomlParserTests()
        + runIniParserTests()
        + runLoadTests()
-       + runConversionTests();
+       + runConversionTests()
+       + runCliTests();
 }

@@ -1,4 +1,4 @@
-# x-parser
+# x-convert
 
 A small C++17 project that parses several structured text formats and converts between them. All interchange goes through a single **canonical** representation: `JsonElement` (defined in [`json_parser.hpp`](src/json_parser/json_parser.hpp); [`document.hpp`](src/document.hpp) typedefs it as `CanonicalDocument`).
 
@@ -12,36 +12,36 @@ From the repository root:
 
 | Command | Purpose |
 |--------|---------|
-| `make` | Builds the CLI (`bin/x_parser`) and test runner (`bin/test`). |
-| `make test` | Builds `bin/test` only. |
-| `make release` | Clean build of `bin/x_parser` and `bin/test` with `-O2 -DNDEBUG` (optimize for redistribution). |
+| `make` | Builds the CLI (`bin/x-convert`) only. |
+| `make tests` / `make test` | Builds `bin/test` only. |
+| `make release` | Clean build of `bin/x-convert` and `bin/test` with `-O2 -DNDEBUG` (optimize for redistribution). |
 | `make run-tests` | Build (if needed) and run the test binary. |
-| `make verify` / `make check` | Build `bin/x_parser` and both test binaries, run tests and ASan/UBSan, and smoke-check `x_parser --version`. |
-| `make install` | Install `bin/x_parser` to `$(BINDIR)` (default: `PREFIX=/usr/local`). Set `DESTDIR` for staged installs. |
+| `make verify` / `make check` | Build `bin/x-convert` and both test binaries, run tests and ASan/UBSan, and smoke-check `x-convert --version`. |
+| `make install` | Install `bin/x-convert` to `$(BINDIR)` (default: `PREFIX=/usr/local`). Set `DESTDIR` for staged installs. |
 
-The default toolchain is `CXX=clang++` with `CXXFLAGS=-std=c++17 -Wall -Wextra -Wpedantic -g` (see [`Makefile`](Makefile)); override `CXX` or `CXXFLAGS` as needed. The semantic version baked into **`x_parser --version`** is read from the [`VERSION`](VERSION) file at compile time (`CPPFLAGS -DX_PARSER_VERSION`).
+The default toolchain is `CXX=clang++` with `CXXFLAGS=-std=c++17 -Wall -Wextra -Wpedantic -g` (see [`Makefile`](Makefile)); override `CXX` or `CXXFLAGS` as needed. The semantic version baked into **`x-convert --version`** is read from the [`VERSION`](VERSION) file at compile time (`CPPFLAGS -DX_PARSER_VERSION`).
 
 ## Command-line interface
 
-The entrypoint is [`src/cli.cpp`](src/cli.cpp) (wired from [`src/main_app.cpp`](src/main_app.cpp)). The built executable is `bin/x_parser` (see [`Makefile`](Makefile)); after `make` or `make x_parser`, use that path so you pick up newly registered formats. A **`x_parser` symlink** at the repository root points at `bin/x_parser` for shorter commands—replace any old standalone `x_parser` file from an earlier build so it does not shadow the updated binary.
+The entrypoint is [`src/cli.cpp`](src/cli.cpp) (wired from [`src/main_app.cpp`](src/main_app.cpp)). The built executable is `bin/x-convert` (see [`Makefile`](Makefile)); after `make` or `make x-convert`, use that path so you pick up newly registered formats. A **`x-convert` symlink** at the repository root points at `bin/x-convert` for shorter commands—replace any old standalone `x-convert` file from an earlier build so it does not shadow the updated binary.
 
 Examples:
 
 ```text
-bin/x_parser [-i format] [-if file|-] [-o format] [-of file|-]
-bin/x_parser -idir ./in -od ./out -o yaml
+bin/x-convert [-i format] [-if file|-] [-o format] [-of file|-]
+bin/x-convert -idir ./in -od ./out -o yaml
 ```
 
 - **`-i`** — Input format (optional). If omitted, the CLI infers from **`-if`**’s file extension (`.json`, `.yaml`/`.yml`, `.toml`, `.xml`, `.ini`, `.cfg`) or tries a **content sniff** (JSON → YAML → TOML → XML → INI until one parses). Explicit `-i` always wins.
 - **`-if`** — Input path; use **`-`** or omit for **stdin**.
-- **`-o`** — Output format (default: same as inferred/selected input format). With no **`-of`**, output goes to **stdout** (so `-i json -if a.json -o yaml` writes YAML to stdout).
-- **`-of`** — Output path; use **`-`** for **stdout**. Omitting **`-o`** when **`-of`** is set keeps the **input** format (pretty-print / identity to file).
+- **`-o`** — Output format (default: infer from known **`-of`** extension, else same as inferred/selected input format). With no **`-of`**, output goes to **stdout** (so `-i json -if a.json -o yaml` writes YAML to stdout).
+- **`-of`** — Output path; use **`-`** for **stdout**. If **`-o`** is omitted and **`-of`** has a known extension (`.json`, `.yaml`/`.yml`, `.toml`, `.xml`, `.ini`, `.cfg`), output format is inferred from that extension. If both **`-o`** and a known **`-of`** extension are present, they must match.
 - **`-idir` / `-od`** — **Batch mode**: convert each **regular file** in `-idir` and write `stem.<ext>` into `-od`. Requires **`-o`** (output format); optional **`-i`** forces the same input format for every file. Failures are printed to **stderr** and the process exits with status **1** if any file failed.
 - **`--indent`** *N* — Spaces per indent level for pretty emission (0–64; default 2). Affects JSON/XML/YAML block output.
 - **`--sort-keys`** — Emit object/mapping keys in sorted order (JSON, YAML block, TOML dotted tables, INI sections).
 - **`--no-final-newline`** — Do not append a newline after the document (default is to append one).
 - **`-h` / `--help`** — Help text (also lists all formats).
-- **`-V` / `--version`** — Print the `x_parser` version string and exit (from [`VERSION`](VERSION) at build time).
+- **`-V` / `--version`** — Print the `x-convert` version string and exit (from [`VERSION`](VERSION) at build time).
 
 Unless **`--no-final-newline`** is set, the program appends a single newline after each successful conversion.
 

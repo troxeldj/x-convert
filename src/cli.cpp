@@ -85,7 +85,7 @@ bool isVersionRequested(int argc, char* argv[]) {
 }
 
 void printVersionLine() {
-  std::cout << "x_parser " << X_PARSER_VERSION << '\n';
+  std::cout << "x-convert " << X_PARSER_VERSION << '\n';
 }
 
 std::string toLower(std::string s) {
@@ -157,6 +157,21 @@ std::string resolveOutputFormat(const std::string& explicitFmt, const std::strin
   return use;
 }
 
+std::string resolveOutputFormatWithOutputPath(const std::string& explicitFmt, const std::string& inputFormat,
+                                              const std::string& outputPath, const FormatRegistry& registry) {
+  const std::optional<std::string> outputPathFmt = formatFromFilename(outputPath);
+  if (!explicitFmt.empty()) {
+    const std::string resolved = resolveOutputFormat(explicitFmt, inputFormat, registry);
+    if (outputPathFmt && *outputPathFmt != resolved) {
+      throw std::runtime_error("Output format mismatch: -o " + resolved + " conflicts with -of extension (" +
+                               *outputPathFmt + ")");
+    }
+    return resolved;
+  }
+  if (outputPathFmt) return resolveOutputFormat(*outputPathFmt, inputFormat, registry);
+  return resolveOutputFormat("", inputFormat, registry);
+}
+
 FormatEmitOptions emitOptionsFromParser(const ArgumentParser& parser) {
   FormatEmitOptions o;
   if (parser.hasValue("--indent")) {
@@ -176,13 +191,14 @@ FormatEmitOptions emitOptionsFromParser(const ArgumentParser& parser) {
 
 CLI::CLI(int argc, char* argv[])
     : argc(argc), argv(argv),
-      parser("x_parser", "Convert between supported document formats"),
+      parser("x-convert", "Convert between supported document formats"),
       registry(defaultRegistry()) {
   parser.addArgument("-i", ARGUMENT_TYPE_VALUE, "Input format (optional if extension or content infers)", false);
   parser.addArgument("-if", ARGUMENT_TYPE_VALUE, "Input file (- or omit for stdin)", false);
   parser.addArgument("-idir", ARGUMENT_TYPE_VALUE, "Input directory (batch mode; pairs with -od)", false);
   parser.addArgument("-od", ARGUMENT_TYPE_VALUE, "Output directory for batch mode", false);
-  parser.addArgument("-o", ARGUMENT_TYPE_VALUE, "Output format (omit with -of → same as input; alone → stdout)", false);
+  parser.addArgument("-o", ARGUMENT_TYPE_VALUE, "Output format (omit with -of .ext → infer from extension; alone → stdout)",
+                     false);
   parser.addArgument("-of", ARGUMENT_TYPE_VALUE, "Output file (- for stdout)", false);
   parser.addArgument("--indent", ARGUMENT_TYPE_VALUE, "Spaces per indent level (default 2)", false);
   parser.addArgument("--sort-keys", ARGUMENT_TYPE_FLAG, "Sort object keys in emitted JSON/YAML/TOML/INI", false);
@@ -193,14 +209,14 @@ CLI::CLI(int argc, char* argv[])
 void CLI::printHelp() const {
   const std::string formats = joinNames(registry.names(), "|");
   std::cout << "Usage:\n"
-            << "  x_parser [-i " << formats << "] [-if file|-] [-o " << formats << "] [-of file|-]\n"
-            << "  x_parser -idir <dir> -od <dir> -o " << formats << " [-i " << formats << "]\n"
+            << "  x-convert [-i " << formats << "] [-if file|-] [-o " << formats << "] [-of file|-]\n"
+            << "  x-convert -idir <dir> -od <dir> -o " << formats << " [-i " << formats << "]\n"
             << "\n"
             << "Single-file / stdin:\n"
             << "  -i    Input format (optional: infer from -if extension, else from content)\n"
             << "  -if   Input path; use - or omit for stdin\n"
-            << "  -o    Output format (default: same as input). With no -of, write to stdout\n"
-            << "  -of   Output path; use - for stdout\n"
+            << "  -o    Output format (default: infer from -of extension, else same as input). With no -of, write to stdout\n"
+            << "  -of   Output path; use - for stdout. If -o is also set, its format must match known -of extensions\n"
             << "  -V, --version          Print version and exit\n"
             << "  --indent N            Indentation width (default 2)\n"
             << "  --sort-keys           Lexicographic key order when emitting\n"
@@ -275,11 +291,11 @@ int CLI::run() {
   const std::string inputFormat =
       resolveInputFormat(parser.hasValue("-i") ? parser.getValue("-i") : "", inputPath, loaded, registry);
 
-  const std::string outputFormat =
-      resolveOutputFormat(parser.hasValue("-o") ? parser.getValue("-o") : "", inputFormat, registry);
-
   const std::string outputPath =
       normalizeDashOut(parser.hasValue("-of") ? parser.getValue("-of") : "");
+
+  const std::string outputFormat = resolveOutputFormatWithOutputPath(
+      parser.hasValue("-o") ? parser.getValue("-o") : "", inputFormat, outputPath, registry);
 
   std::string out = convertFormats(registry, inputFormat, outputFormat, loaded, emitOpts);
   if (finalNewline) out += '\n';

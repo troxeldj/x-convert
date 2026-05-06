@@ -35,6 +35,8 @@ TEST_SRCS := \
   tests/tests.cpp \
   tests/load_tests.cpp \
   tests/conversion_tests.cpp \
+  tests/cli_tests.cpp \
+  src/cli.cpp \
   src/format_registry.cpp \
   src/ini_parser/ini_emit.cpp \
   src/ini_parser/ini_parser.cpp \
@@ -54,23 +56,25 @@ TEST_SRCS := \
   tests/toml_parser/toml_parser_tests.cpp \
   tests/ini_parser/ini_parser_tests.cpp
 
-.PHONY: all x_parser test asan release run-tests verify check clean install uninstall
+.PHONY: all x-convert test tests asan release run-tests verify check clean install uninstall
 
-all: x_parser test
+all: x-convert
 
-x_parser: $(BIN_DIR)/x_parser
+x-convert: $(BIN_DIR)/x-convert
 
-$(BIN_DIR)/x_parser: $(APP_SRCS) | $(BIN_DIR)
+$(BIN_DIR)/x-convert: $(APP_SRCS) | $(BIN_DIR)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(APP_SRCS) -o $@ $(LDFLAGS)
 
 test: $(BIN_DIR)/test
+
+tests: test
 
 $(BIN_DIR)/test: $(TEST_SRCS) | $(BIN_DIR)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(TEST_SRCS) -o $@ $(LDFLAGS)
 
 release:
 	$(MAKE) clean
-	$(MAKE) x_parser test CXXFLAGS="-std=c++17 -Wall -Wextra -Wpedantic -O2 -DNDEBUG"
+	$(MAKE) x-convert test CXXFLAGS="-std=c++17 -Wall -Wextra -Wpedantic -O2 -DNDEBUG"
 
 asan: CXXFLAGS += -O1 -fsanitize=address,undefined -fno-omit-frame-pointer
 asan: $(BIN_DIR)/test_asan
@@ -81,10 +85,10 @@ $(BIN_DIR)/test_asan: $(TEST_SRCS) | $(BIN_DIR)
 run-tests: test
 	$(BIN_DIR)/test
 
-verify: x_parser test asan
+verify: x-convert test asan
 	$(BIN_DIR)/test
 	$(BIN_DIR)/test_asan
-	$(BIN_DIR)/x_parser --version >/dev/null
+	$(BIN_DIR)/x-convert --version >/dev/null
 
 check: verify
 
@@ -94,9 +98,9 @@ $(BIN_DIR):
 clean:
 	rm -rf $(BIN_DIR)
 
-install: x_parser
+install: x-convert
 	install -d $(DESTDIR)$(BINDIR)
-	install -m 755 $(BIN_DIR)/x_parser $(DESTDIR)$(BINDIR)/
+	install -m 755 $(BIN_DIR)/x-convert $(DESTDIR)$(BINDIR)/
 
 uninstall:
-	rm -f $(DESTDIR)$(BINDIR)/x_parser
+	rm -f $(DESTDIR)$(BINDIR)/x-convert
