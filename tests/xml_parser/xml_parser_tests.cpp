@@ -86,6 +86,29 @@ void testParseQuoteAndApostropheEntities() {
   if (root.children[0].getText() != "Say \"hi\" 'there'") throw std::runtime_error("Expected decoded quotes");
 }
 
+void testParseLtAndGtEntities() {
+  XMLParser parser("<msg>&lt;tag&gt;</msg>");
+  XMLElement root = parser.parse();
+  if (root.children.size() != 1 || root.children[0].getText() != "<tag>") {
+    throw std::runtime_error("Expected &lt; and &gt; entities to decode");
+  }
+}
+
+void testParseCommentAndProcessingInstruction() {
+  XMLParser parser("<?xml version=\"1.0\"?><?cfg x=\"1\"?><root><!--note--><v>ok</v></root>");
+  XMLElement root = parser.parse();
+  if (!root.isOpenTag() || root.getName() != "root") throw std::runtime_error("Expected root element");
+  if (root.children.size() != 1 || !root.children[0].isOpenTag() || root.children[0].getName() != "v") {
+    throw std::runtime_error("Expected comment/PI skipped and v child parsed");
+  }
+}
+
+void testParseSingleQuotedAttribute() {
+  XMLParser parser("<root a='one'><x/></root>");
+  XMLElement root = parser.parse();
+  if (root.attributes.at("a") != "one") throw std::runtime_error("Expected single-quoted attribute");
+}
+
 void expectXmlParseThrow(const std::string& xml, const char* message) {
   bool threw = false;
   try {
@@ -101,6 +124,12 @@ void testParseThrowsUnclosedElement() {
 void testParseThrowsTrailingGarbage() {
   expectXmlParseThrow("<root></root></root>", "Expected extra closing tag document to throw");
 }
+
+void testParseThrowsUnterminatedEntityAndBadAttributes() {
+  expectXmlParseThrow("<root>&#x3</root>", "Expected unterminated numeric entity to throw");
+  expectXmlParseThrow("<root><n a=1/></root>", "Expected unquoted XML attribute value to throw");
+  expectXmlParseThrow("<root><n a/></root>", "Expected malformed XML attribute syntax to throw");
+}
 }
 
 int runXmlParserTests() {
@@ -113,7 +142,11 @@ int runXmlParserTests() {
     {"XmlValidateFailureOnMismatchedTags", testValidateFailureOnMismatchedTags},
     {"XmlParseDeepTreeAndSiblingBranches", testParseDeepTreeAndSiblingBranches},
     {"XmlParseQuoteAndApostropheEntities", testParseQuoteAndApostropheEntities},
+    {"XmlParseLtAndGtEntities", testParseLtAndGtEntities},
+    {"XmlParseCommentAndProcessingInstruction", testParseCommentAndProcessingInstruction},
+    {"XmlParseSingleQuotedAttribute", testParseSingleQuotedAttribute},
     {"XmlParseThrowsUnclosedElement", testParseThrowsUnclosedElement},
     {"XmlParseThrowsTrailingGarbage", testParseThrowsTrailingGarbage},
+    {"XmlParseThrowsUnterminatedEntityAndBadAttributes", testParseThrowsUnterminatedEntityAndBadAttributes},
   });
 }

@@ -146,6 +146,42 @@ void testParseBlockTabIndentThrows() {
       "Expected tab in YAML indent to throw");
 }
 
+void testParseBlockDocumentMarkers() {
+  YamlElement root = YamlParser("---\nkey: 7\n...\n").parse();
+  TEST_ASSERT(root.isMapping(), "Expected mapping root with document markers");
+  TEST_ASSERT(root["key"].isInt() && root["key"].asInt() == 7, "Expected key value under marker-wrapped document");
+}
+
+void testParseBlockQuotedKey() {
+  YamlElement root = YamlParser("\"quoted key\": 3\n").parse();
+  TEST_ASSERT(root.isMapping(), "Expected mapping root");
+  TEST_ASSERT(root["quoted key"].isInt() && root["quoted key"].asInt() == 3, "Expected quoted key to parse");
+}
+
+void testParseUnsupportedYamlTokensAsScalars() {
+  YamlElement a = YamlParser("v: |\n").parse();
+  TEST_ASSERT(a["v"].isString() && a["v"].getStringValue() == "|", "Expected '|' to remain scalar");
+  YamlElement b = YamlParser("v: &anchor\n").parse();
+  TEST_ASSERT(b["v"].isString() && b["v"].getStringValue() == "&anchor", "Expected anchor token to remain scalar");
+  YamlElement c = YamlParser("v: !tag\n").parse();
+  TEST_ASSERT(c["v"].isString() && c["v"].getStringValue() == "!tag", "Expected tag token to remain scalar");
+}
+
+void testBlockIndentBoundaryFailures() {
+  expectThrows(
+      [] {
+        YamlParser p("a:\n  b: 1\n c: 2\n");
+        (void)p.parse();
+      },
+      "Expected indent mismatch to throw");
+  expectThrows(
+      [] {
+        YamlParser p("a:\n");
+        (void)p.parse();
+      },
+      "Expected missing nested value to throw");
+}
+
 void testInvalidInputsThrow() {
   expectThrows(
       [] {
@@ -194,6 +230,10 @@ int runYamlParserTests() {
       {"YamlParseBlockNestedMatchesFlow", testParseBlockNestedMatchesFlow},
       {"YamlParseBlockComment", testParseBlockComment},
       {"YamlParseBlockTabIndentThrows", testParseBlockTabIndentThrows},
+      {"YamlParseBlockDocumentMarkers", testParseBlockDocumentMarkers},
+      {"YamlParseBlockQuotedKey", testParseBlockQuotedKey},
+      {"YamlParseUnsupportedYamlTokensAsScalars", testParseUnsupportedYamlTokensAsScalars},
+      {"YamlBlockIndentBoundaryFailures", testBlockIndentBoundaryFailures},
       {"YamlOperatorsAndConversions", testOperatorsAndConversions},
       {"YamlValidate", testValidate},
       {"YamlInvalidInputsThrow", testInvalidInputsThrow},

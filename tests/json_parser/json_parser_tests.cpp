@@ -80,6 +80,22 @@ void testParseRejectsControlCharInString() {
                "Expected raw control character in string to throw");
 }
 
+void testParseRejectsMalformedUnicodeEscape() {
+  expectThrows([] { (void)JsonParser("\"\\u12\"").parse(); }, "Expected short \\u escape to throw");
+  expectThrows([] { (void)JsonParser("\"\\u12G4\"").parse(); }, "Expected invalid hex in \\u escape to throw");
+}
+
+void testParseRejectsMalformedNumberSyntax() {
+  expectThrows([] { (void)JsonParser("1.").parse(); }, "Expected missing fraction digits to throw");
+  expectThrows([] { (void)JsonParser("1e").parse(); }, "Expected missing exponent digits to throw");
+  expectThrows([] { (void)JsonParser("1e+").parse(); }, "Expected missing signed exponent digits to throw");
+}
+
+void testParseRejectsEmptyOrWhitespaceOnlyInput() {
+  expectThrows([] { (void)JsonParser("").parse(); }, "Expected empty JSON input to throw");
+  expectThrows([] { (void)JsonParser(" \n\t ").parse(); }, "Expected whitespace-only JSON input to throw");
+}
+
 void testValidate() {
   JsonParser parser(loadFixture("json/valid_for_validate.json"));
   TEST_ASSERT(parser.validate(), "Expected valid JSON");
@@ -154,6 +170,9 @@ int runJsonParserTests() {
       {"TestParseNumberExponent", testParseNumberExponent},
       {"TestParseRejectsLoneMinus", testParseRejectsLoneMinus},
       {"TestParseRejectsControlCharInString", testParseRejectsControlCharInString},
+      {"TestParseRejectsMalformedUnicodeEscape", testParseRejectsMalformedUnicodeEscape},
+      {"TestParseRejectsMalformedNumberSyntax", testParseRejectsMalformedNumberSyntax},
+      {"TestParseRejectsEmptyOrWhitespaceOnlyInput", testParseRejectsEmptyOrWhitespaceOnlyInput},
       {"TestValidate", testValidate},
       {"TestParseEmptyObject", testParseEmptyObject},
       {"TestParseEmptyArray", testParseEmptyArray},

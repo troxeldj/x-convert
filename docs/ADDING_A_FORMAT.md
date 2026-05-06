@@ -101,6 +101,23 @@ Any JSON file listed in [`jsonMatrixFixturePaths()`](../tests/json_matrix_fixtur
 
 Run `make verify` (normal tests plus ASan/UBSan binary), not only `make run-tests`.
 
+## Coverage contract for new formats
+
+Every new handler merged into `defaultRegistry()` is expected to satisfy these minimum test obligations:
+
+1. **Parser/type coverage**
+   - Positive tests for every scalar/composite type the format claims to support.
+   - Negative tests for malformed syntax and boundary/error paths.
+2. **Interaction coverage**
+   - Participation in the cross-format conversion matrix in [`conversion_tests.cpp`](../tests/conversion_tests.cpp).
+   - At least one native-source fixture family under `tests/test_data/<format>/` that is converted to every other destination format.
+3. **Identity/pretty coverage**
+   - Same-format `pretty` semantic round-trip and idempotence checks.
+   - Emit-option checks when the format honors [`FormatEmitOptions`](../src/format_emit_options.hpp) (indentation/sorting if applicable).
+4. **Efficiency/load coverage**
+   - Add/extend [`load_tests.cpp`](../tests/load_tests.cpp) with at least one large synthetic workload for the new parser.
+   - Include lightweight scaling guardrails (broad, CI-safe) where practical.
+
 ## Pitfalls
 
 - **Lossy maps** — If your syntax cannot represent some `JsonElement` values, document it; cross-format tests may need narrower fixtures or format-specific expectations.

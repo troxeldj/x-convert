@@ -78,6 +78,36 @@ void testNestedObjectEnvelopeRoundTrip() {
   TEST_ASSERT_JSON_EQ(root, got, "Nested object envelope round-trip failed");
 }
 
+void testMalformedInputThrows() {
+  expectThrows(
+      [] { (void)IniParser("[bad\nk=v\n").parseDocument(); },
+      "Expected malformed section header to throw");
+  expectThrows(
+      [] { (void)IniParser("key_without_equals\n").parseDocument(); },
+      "Expected missing '=' to throw");
+  expectThrows(
+      [] { (void)IniParser("=value\n").parseDocument(); },
+      "Expected empty key to throw");
+}
+
+void testJsonEnvelopeMisuseThrows() {
+  expectThrows(
+      [] { (void)IniParser("[__json__]\nb64=\"e30=\"\n[extra]\na=1\n").parseDocument(); },
+      "Expected extra section with __json__ envelope to throw");
+  expectThrows(
+      [] { (void)IniParser("[__json__]\nother=1\n").parseDocument(); },
+      "Expected missing b64 to throw");
+  expectThrows(
+      [] { (void)IniParser("[__json__]\nb64=42\n").parseDocument(); },
+      "Expected non-string b64 to throw");
+  expectThrows(
+      [] { (void)IniParser("[__json__]\nb64=\"%%%%\"\n").parseDocument(); },
+      "Expected invalid base64 envelope to throw");
+  expectThrows(
+      [] { (void)IniParser("[__json__]\nb64=\"bm90LWpzb24=\"\n").parseDocument(); },
+      "Expected decoded non-JSON envelope to throw");
+}
+
 }  // namespace
 
 int runIniParserTests() {
@@ -91,5 +121,7 @@ int runIniParserTests() {
       {"IniNativeRoundTripFixture", testNativeRoundTripFixture},
       {"IniEmbeddedJsonRoundTrip", testEmbeddedJsonRoundTrip},
       {"IniNestedObjectEnvelope", testNestedObjectEnvelopeRoundTrip},
+      {"IniMalformedInputThrows", testMalformedInputThrows},
+      {"IniJsonEnvelopeMisuseThrows", testJsonEnvelopeMisuseThrows},
   });
 }
